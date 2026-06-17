@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1D9E75">
+<title>แบบประเมิน PPS — อสม.</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #F4F6F5;
+    color: #1C1C1E;
+    min-height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom, 20px);
+  }
+  .screen { display: none; max-width: 480px; margin: 0 auto; padding: 0 0 40px; }
+  .screen.active { display: block; }
+  .topbar {
+    background: #1D9E75; padding: 16px 20px 14px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .topbar-label { font-size: 11px; color: #9FE1CB; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .topbar-title { font-size: 18px; font-weight: 600; color: #fff; }
+  .progress-track { height: 3px; background: rgba(255,255,255,0.25); border-radius: 2px; margin-top: 12px; }
+  .progress-fill  { height: 3px; background: #fff; border-radius: 2px; transition: width .3s ease; }
+  .step-dots { display: flex; gap: 6px; margin-top: 10px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.35); transition: all .2s; }
+  .dot.done   { background: rgba(255,255,255,0.65); }
+  .dot.active { width: 20px; border-radius: 3px; background: #fff; }
+  .body { padding: 20px 16px 0; }
+  .section-card {
+    background: #fff; border-radius: 14px; padding: 18px 18px 14px;
+    margin-bottom: 14px; border: 1px solid #E5EDE9;
+  }
+  .section-icon  { font-size: 28px; margin-bottom: 6px; }
+  .section-title { font-size: 17px; font-weight: 600; color: #085041; margin-bottom: 4px; }
+  .section-sub   { font-size: 13px; color: #5F7A6E; line-height: 1.5; margin-bottom: 8px; }
+  .question-text { font-size: 16px; font-weight: 500; color: #1C1C1E; line-height: 1.45; }
+  .opts { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+  .opt {
+    display: flex; align-items: flex-start; gap: 12px;
+    background: #fff; border: 1.5px solid #D6E4DC; border-radius: 14px;
+    padding: 14px 16px; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color .15s, background .15s, transform .1s;
+    text-align: left; width: 100%;
+  }
+  .opt:active   { transform: scale(0.98); }
+  .opt.selected { border-color: #1D9E75; background: #E8F8F2; }
+  .opt-badge {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    background: #EDF2EF; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; color: #5F7A6E;
+    transition: background .15s, color .15s; margin-top: 1px;
+  }
+  .opt.selected .opt-badge { background: #1D9E75; color: #fff; }
+  .opt-body { flex: 1; }
+  .opt-main { font-size: 15px; font-weight: 500; color: #1C1C1E; line-height: 1.35; }
+  .opt-hint { font-size: 13px; color: #7A9589; margin-top: 3px; line-height: 1.4; }
+  .nav { display: flex; gap: 10px; padding: 16px 16px 0; }
+  .btn-back {
+    flex: 0 0 auto; padding: 0 20px; height: 52px;
+    border: 1.5px solid #D6E4DC; border-radius: 14px;
+    background: #fff; color: #5F7A6E; font-size: 15px; font-weight: 500; cursor: pointer;
+  }
+  .btn-back:disabled { opacity: 0.35; }
+  .btn-next {
+    flex: 1; height: 52px; background: #1D9E75; border: none; border-radius: 14px;
+    color: #fff; font-size: 16px; font-weight: 600; cursor: pointer;
+    transition: background .15s, transform .1s;
+  }
+  .btn-next:disabled { background: #A8D4C3; }
+  .btn-next:not(:disabled):active { transform: scale(0.98); }
+  .info-card {
+    background: #fff; border-radius: 14px; padding: 20px 18px;
+    margin-bottom: 12px; border: 1px solid #E5EDE9;
+  }
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { display: block; font-size: 13px; font-weight: 500; color: #5F7A6E; margin-bottom: 6px; }
+  .field input, .field textarea {
+    width: 100%; padding: 12px 14px; border: 1.5px solid #D6E4DC; border-radius: 10px;
+    font-size: 16px; color: #1C1C1E; background: #F9FCFA; outline: none;
+    transition: border-color .15s; -webkit-appearance: none;
+  }
+  .field input:focus, .field textarea:focus { border-color: #1D9E75; background: #fff; }
+  .field textarea { resize: none; height: 72px; line-height: 1.5; }
+  .req { color: #D85A30; }
+  .btn-start {
+    width: 100%; height: 54px; margin-top: 4px;
+    background: #1D9E75; border: none; border-radius: 14px;
+    color: #fff; font-size: 17px; font-weight: 600; cursor: pointer;
+  }
+  .btn-start:active { background: #0F6E56; }
+  .score-card {
+    border-radius: 18px; padding: 28px 24px 22px;
+    text-align: center; margin-bottom: 16px;
+  }
+  .score-card.safe   { background: #E8F8F2; border: 2px solid #5DCAA5; }
+  .score-card.warn   { background: #FFF3E8; border: 2px solid #EF9F27; }
+  .score-card.danger { background: #FAECE7; border: 2px solid #F0997B; }
+  .score-num   { font-size: 60px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+  .safe   .score-num   { color: #0F6E56; }
+  .warn   .score-num   { color: #854F0B; }
+  .danger .score-num   { color: #993C1D; }
+  .score-label { font-size: 14px; font-weight: 600; }
+  .safe   .score-label { color: #0F6E56; }
+  .warn   .score-label { color: #854F0B; }
+  .danger .score-label { color: #993C1D; }
+  .score-meaning { font-size: 13px; color: #5F7A6E; margin-top: 4px; }
+  .alert-box {
+    background: #FAECE7; border: 1.5px solid #F0997B; border-radius: 14px;
+    padding: 16px; margin-bottom: 16px; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .alert-icon  { font-size: 22px; flex-shrink: 0; }
+  .alert-title { font-size: 15px; font-weight: 600; color: #4A1B0C; margin-bottom: 3px; }
+  .alert-body  { font-size: 13px; color: #712B13; line-height: 1.5; }
+  .summary-card {
+    background: #fff; border-radius: 14px; padding: 16px 18px;
+    margin-bottom: 12px; border: 1px solid #E5EDE9;
+  }
+  .summary-title { font-size: 12px; font-weight: 600; color: #7A9589; letter-spacing: 0.05em; margin-bottom: 12px; }
+  .summary-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 9px 0; border-bottom: 1px solid #F0F5F2; gap: 12px;
+  }
+  .summary-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .summary-key { font-size: 13px; color: #7A9589; flex-shrink: 0; }
+  .summary-val { font-size: 13px; color: #1C1C1E; font-weight: 500; text-align: right; }
+  .sheet-status {
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 12px;
+    font-size: 13px; text-align: center; font-weight: 500; transition: all .3s;
+  }
+  .sheet-status.sending { background: #F0F5F2; color: #5F7A6E; }
+  .sheet-status.success { background: #E8F8F2; color: #0F6E56; border: 1px solid #9FE1CB; }
+  .sheet-status.error   { background: #FAECE7; color: #993C1D; border: 1px solid #F5C4B3; }
+  .action-row { display: flex; flex-direction: column; gap: 10px; }
+  .btn-line {
+    width: 100%; height: 52px; background: #06C755; border: none; border-radius: 14px;
+    color: #fff; font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  .btn-copy {
+    width: 100%; height: 52px; background: #fff; border: 1.5px solid #1D9E75;
+    border-radius: 14px; color: #0F6E56; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .btn-reset {
+    width: 100%; height: 48px; background: transparent; border: 1.5px solid #D6E4DC;
+    border-radius: 14px; color: #7A9589; font-size: 14px; cursor: pointer;
+  }
+  .setup-card {
+    margin: 24px 16px; background: #fff; border-radius: 16px;
+    padding: 24px 20px; border: 1px solid #E5EDE9;
+  }
+  .setup-icon  { font-size: 40px; margin-bottom: 12px; }
+  .setup-title { font-size: 20px; font-weight: 700; color: #085041; margin-bottom: 8px; }
+  .setup-desc  { font-size: 14px; color: #5F7A6E; line-height: 1.6; margin-bottom: 20px; }
+  .setup-input {
+    width: 100%; padding: 12px 14px; border: 1.5px solid #D6E4DC; border-radius: 10px;
+    font-size: 14px; color: #1C1C1E; background: #F9FCFA; outline: none; margin-bottom: 12px;
+  }
+  .setup-input:focus { border-color: #1D9E75; }
+  .btn-save-url {
+    width: 100%; height: 50px; background: #1D9E75; border: none;
+    border-radius: 12px; color: #fff; font-size: 16px; font-weight: 600;
+    cursor: pointer; margin-bottom: 10px;
+  }
+  .btn-skip-url {
+    width: 100%; height: 44px; background: transparent; border: 1.5px solid #D6E4DC;
+    border-radius: 12px; color: #7A9589; font-size: 14px; cursor: pointer;
+  }
+  .url-hint {
+    background: #E8F8F2; border-radius: 10px; padding: 12px 14px;
+    font-size: 12px; color: #0F6E56; line-height: 1.8; margin-top: 12px;
+  }
+  .url-hint code {
+    background: #C4EAD9; padding: 1px 5px; border-radius: 4px;
+    font-family: monospace; font-size: 11px;
+  }
+</style>
+</head>
+<body>
+
+<!-- SCREEN: Setup -->
+<div class="screen active" id="screen-setup">
+  <div class="setup-card">
+    <div class="setup-icon">🔗</div>
+    <div class="setup-title">ตั้งค่าการเชื่อมต่อ</div>
+    <div class="setup-desc">วาง <strong>Web App URL</strong> จาก Google Apps Script เพื่อให้ผลบันทึกลง Google Sheet อัตโนมัติ</div>
+    <input class="setup-input" id="url-input" placeholder="https://script.google.com/macros/s/.../exec" type="url">
+    <button class="btn-save-url" onclick="saveUrl()">บันทึกและเริ่มใช้งาน</button>
+    <button class="btn-skip-url" onclick="skipUrl()">ข้าม (ไม่บันทึกลง Sheet)</button>
+    <div class="url-hint">
+      วิธีได้ URL:<br>
+      1. เปิด Apps Script → Deploy → New deployment<br>
+      2. Type: <code>Web App</code> | Execute as: <code>Me</code> | Access: <code>Anyone</code><br>
+      3. Copy URL ที่ขึ้นต้นด้วย <code>script.google.com/macros/s/</code>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN: Info -->
+<div class="screen" id="screen-info">
+  <div class="topbar">
+    <div class="topbar-label">แบบประเมิน PPS สำหรับ อสม.</div>
+    <div class="topbar-title">ข้อมูลผู้ป่วย</div>
+  </div>
+  <div class="body">
+    <div class="info-card">
+      <div class="field"><label>ชื่อ-นามสกุลผู้ป่วย <span class="req">*</span></label>
+        <input id="f-name" type="text" placeholder="เช่น นางสมหมาย ใจดี" autocomplete="off"></div>
+      <div class="field"><label>เลขบัตรประชาชน 13 หลัก <span class="req">*</span></label>
+        <input id="f-id" type="text" inputmode="numeric" maxlength="13" placeholder="XXXXXXXXXXXXX"></div>
+      <div class="field"><label>บ้านเลขที่ / หมู่บ้าน</label>
+        <input id="f-village" type="text" placeholder="เช่น 12/3 หมู่ 4 บ้านนาดี"></div>
+      <div class="field"><label>โรคที่ได้รับการวินิจฉัย</label>
+        <input id="f-disease" type="text" placeholder="เช่น มะเร็งปอด, เบาหวาน"></div>
+      <div class="field"><label>ชื่อ อสม. ผู้ประเมิน <span class="req">*</span></label>
+        <input id="f-assessor" type="text" placeholder="ชื่อของท่าน"></div>
+    </div>
+    <button class="btn-start" onclick="startAssessment()">เริ่มประเมิน →</button>
+  </div>
+</div>
+
+<!-- SCREEN: Questions -->
+<div class="screen" id="screen-q">
+  <div class="topbar">
+    <div class="topbar-label" id="q-label"></div>
+    <div class="topbar-title" id="q-title"></div>
+    <div class="progress-track"><div class="progress-fill" id="q-progress"></div></div>
+    <div class="step-dots" id="q-dots"></div>
+  </div>
+  <div class="body">
+    <div class="section-card">
+      <div class="section-icon" id="q-icon"></div>
+      <div class="section-sub"  id="q-sub"></div>
+      <div class="question-text" id="q-text"></div>
+    </div>
+    <div class="opts" id="q-opts"></div>
+  </div>
+  <div class="nav">
+    <button class="btn-back" id="btn-back" onclick="goBack()">← ย้อน</button>
+    <button class="btn-next" id="btn-next" onclick="goNext()" disabled>ถัดไป →</button>
+  </div>
+</div>
+
+<!-- SCREEN: Result -->
+<div class="screen" id="screen-result">
+  <div class="topbar">
+    <div class="topbar-label">ผลการประเมิน PPS</div>
+    <div class="topbar-title" id="r-name"></div>
+  </div>
+  <div class="body">
+    <div class="score-card" id="r-score-card">
+      <div class="score-num"     id="r-score"></div>
+      <div class="score-label">คะแนน PPS</div>
+      <div class="score-meaning" id="r-meaning"></div>
+    </div>
+    <div class="alert-box" id="r-alert" style="display:none">
+      <div class="alert-icon">⚠️</div>
+      <div><div class="alert-title">แจ้งเจ้าหน้าที่สาธารณสุขทันที</div>
+        <div class="alert-body" id="r-alert-body"></div></div>
+    </div>
+    <div class="sheet-status sending" id="sheet-status">⏳ กำลังบันทึกลง Google Sheet...</div>
+    <div class="summary-card">
+      <div class="summary-title">สรุปคำตอบ</div>
+      <div id="r-summary"></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-title">ข้อมูลผู้ป่วย</div>
+      <div id="r-info"></div>
+    </div>
+    <div class="action-row">
+      <button class="btn-line"  onclick="shareToLine()">ส่งผ่าน LINE</button>
+      <button class="btn-copy"  onclick="copyResult()" id="btn-copy">คัดลอกผล</button>
+      <button class="btn-reset" onclick="resetAll()">ประเมินผู้ป่วยรายใหม่</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var SHEET_URL_KEY = "pps_sheet_url_v2";
+var SCORE_MAP = {ก:100,ข:70,ค:50,ง:30,จ:10};
+var QUESTIONS = [
+  {icon:"🚶",label:"ด้านที่ 1 จาก 4",title:"การเดินและการเคลื่อนไหว",sub:"",
+   q:"ผู้ป่วยเดินได้มากแค่ไหน?",id:"q1",
+   opts:[{l:"ก",m:"เดินได้ตามปกติ",h:"ออกนอกบ้านได้ ทำกิจวัตรได้เอง"},
+         {l:"ข",m:"เดินได้ แต่เหนื่อยง่าย",h:"ทำงานหนักไม่ได้แล้ว"},
+         {l:"ค",m:"เดินได้ แต่ทำงานบ้านไม่ได้",h:"ออกนอกบ้านได้บ้าง ต้องมีคนช่วย"},
+         {l:"ง",m:"ส่วนใหญ่นอนหรือนั่งอยู่กับที่",h:"เดินได้น้อยมาก ลุกขึ้นเองยาก"},
+         {l:"จ",m:"นอนอยู่บนเตียงตลอด",h:"ลุกเองแทบไม่ได้เลย"}]},
+  {icon:"🛁",label:"ด้านที่ 2 จาก 4",title:"การดูแลตัวเอง",
+   sub:"กิจวัตร = อาบน้ำ แต่งตัว เข้าห้องน้ำ เดินไปมาในบ้าน",
+   q:"ผู้ป่วยทำกิจวัตรประจำวันได้แค่ไหน?",id:"q2",
+   opts:[{l:"ก",m:"ทำเองได้ทุกอย่าง",h:"ไม่ต้องพึ่งคนอื่นเลย"},
+         {l:"ข",m:"ทำเองได้ส่วนใหญ่",h:"ต้องให้คนช่วยบ้าง แต่ไม่มาก"},
+         {l:"ค",m:"ต้องให้คนช่วยหลายอย่าง",h:"แต่ยังทำบางอย่างเองได้"},
+         {l:"ง",m:"ต้องให้คนช่วยเกือบทุกอย่าง",h:"ทำเองได้น้อยมาก"},
+         {l:"จ",m:"ต้องให้คนดูแลทุกอย่าง",h:"ทำเองไม่ได้เลย"}]},
+  {icon:"🍚",label:"ด้านที่ 3 จาก 4",title:"การกินอาหาร",sub:"",
+   q:"ผู้ป่วยกินอาหารได้มากแค่ไหน?",id:"q3",
+   opts:[{l:"ก",m:"กินได้ตามปกติ",h:"กินได้เหมือนคนสุขภาพดี"},
+         {l:"ข",m:"กินได้แต่น้อยกว่าปกติ",h:"กินได้ครึ่งมื้อ หรือกินได้บางมื้อ"},
+         {l:"ค",m:"กินได้น้อยมาก",h:"ส่วนใหญ่จิบน้ำ หรือกินข้าวได้แค่ช้อนสองช้อน"},
+         {l:"ง",m:"กินทางปากแทบไม่ได้",h:"หรือต้องป้อนทางสายยาง"},
+         {l:"จ",m:"ไม่กินและไม่ดื่มอะไรเลย",h:""}]},
+  {icon:"🧠",label:"ด้านที่ 4 จาก 4",title:"ความรู้สึกตัวและการพูด",sub:"",
+   q:"ผู้ป่วยรู้สึกตัวและพูดจารู้เรื่องไหม?",id:"q4",
+   opts:[{l:"ก",m:"รู้สึกตัวดี พูดจารู้เรื่อง",h:"จำคนได้ บอกวันเวลาได้"},
+         {l:"ข",m:"รู้สึกตัวดี แต่อ่อนเพลียหรือเครียดมาก",h:""},
+         {l:"ค",m:"พูดสับสนบ้าง จำคนหรือสถานที่ไม่ค่อยได้",h:"บอกวันเวลาไม่ถูก"},
+         {l:"ง",m:"ซึมมาก ง่วงตลอด",h:"ปลุกแล้วลืมตาได้ แต่พูดไม่ค่อยรู้เรื่อง"},
+         {l:"จ",m:"หมดสติ ปลุกไม่ตื่น",h:"ไม่ขยับตัว"}]}
+];
+
+var S = {currentQ:0,answers:{},info:{},pps:0,sheetUrl:""};
+
+(function(){
+  var saved = localStorage.getItem(SHEET_URL_KEY);
+  if(saved){ S.sheetUrl=saved; show("screen-info"); }
+})();
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(function(s){s.classList.remove("active");});
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0,0);
+}
+function saveUrl(){
+  var u=document.getElementById("url-input").value.trim();
+  if(!u.includes("script.google.com")){ alert("URL ไม่ถูกต้อง"); return; }
+  localStorage.setItem(SHEET_URL_KEY,u); S.sheetUrl=u; show("screen-info");
+}
+function skipUrl(){ S.sheetUrl=""; show("screen-info"); }
+
+function startAssessment(){
+  var n=document.getElementById("f-name").value.trim();
+  var i=document.getElementById("f-id").value.trim();
+  var a=document.getElementById("f-assessor").value.trim();
+  if(!n||!i||!a){ alert("กรุณากรอกชื่อผู้ป่วย เลขบัตร และชื่อ อสม. ก่อนเริ่ม"); return; }
+  S.info={name:n,id:i,
+    village:document.getElementById("f-village").value.trim(),
+    disease:document.getElementById("f-disease").value.trim(),
+    assessor:a};
+  S.currentQ=0; S.answers={};
+  renderQ(); show("screen-q");
+}
+
+function renderQ(){
+  var q=QUESTIONS[S.currentQ], total=QUESTIONS.length;
+  document.getElementById("q-label").textContent=q.label;
+  document.getElementById("q-title").textContent=q.title;
+  document.getElementById("q-icon").textContent=q.icon;
+  var sub=document.getElementById("q-sub");
+  sub.textContent=q.sub; sub.style.display=q.sub?"block":"none";
+  document.getElementById("q-text").textContent=q.q;
+  document.getElementById("q-progress").style.width=(S.currentQ/total*100)+"%";
+  var dots="";
+  for(var i=0;i<total;i++){
+    var c=i===S.currentQ?"dot active":(S.answers[QUESTIONS[i].id]?"dot done":"dot");
+    dots+='<div class="'+c+'"></div>';
+  }
+  document.getElementById("q-dots").innerHTML=dots;
+  var sel=S.answers[q.id];
+  document.getElementById("q-opts").innerHTML=q.opts.map(function(o){
+    var s=sel===o.l;
+    return '<button class="opt'+(s?" selected":"")+'" onclick="pick(\''+o.l+'\')">'+
+      '<div class="opt-badge">'+o.l+'</div>'+
+      '<div class="opt-body"><div class="opt-main">'+o.m+'</div>'+
+      (o.h?'<div class="opt-hint">'+o.h+'</div>':'')+
+      '</div></button>';
+  }).join("");
+  document.getElementById("btn-back").disabled=S.currentQ===0;
+  var nb=document.getElementById("btn-next");
+  nb.disabled=!sel;
+  nb.textContent=S.currentQ===total-1?"ดูผล ✓":"ถัดไป →";
+}
+
+function pick(l){
+  S.answers[QUESTIONS[S.currentQ].id]=l; renderQ();
+}
+function goBack(){ if(S.currentQ>0){S.currentQ--;renderQ();} }
+function goNext(){
+  if(S.currentQ<QUESTIONS.length-1){S.currentQ++;renderQ();}
+  else showResult();
+}
+
+function calcPPS(){
+  var sc=QUESTIONS.map(function(q){return SCORE_MAP[S.answers[q.id]||"จ"]||10;});
+  for(var t=100;t>=10;t-=10){
+    if(sc.filter(function(s){return s>=t;}).length>=3) return t;
+  }
+  return 10;
+}
+function level(p){
+  if(p>=90) return "ดูแลตัวเองได้ดีมาก";
+  if(p>=70) return "ดูแลตัวเองได้ มีข้อจำกัดบ้าง";
+  if(p>=50) return "ต้องการความช่วยเหลือบ้าง";
+  if(p>=30) return "ต้องการความช่วยเหลือมาก";
+  return "ต้องดูแลอย่างใกล้ชิดตลอดเวลา";
+}
+
+function showResult(){
+  var p=calcPPS(); S.pps=p;
+  var lv=level(p);
+  document.getElementById("r-name").textContent=S.info.name;
+  document.getElementById("r-score").textContent=p+"%";
+  document.getElementById("r-meaning").textContent=lv;
+  var card=document.getElementById("r-score-card");
+  card.className="score-card "+(p>=60?"safe":p>=40?"warn":"danger");
+  var ab=document.getElementById("r-alert");
+  if(p<=40){
+    ab.style.display="flex";
+    document.getElementById("r-alert-body").textContent="คะแนน "+p+"% — ผู้ป่วยต้องการการดูแลอย่างใกล้ชิด อย่ารอจนถึงการเยี่ยมบ้านครั้งถัดไป";
+  } else { ab.style.display="none"; }
+  document.getElementById("r-summary").innerHTML=QUESTIONS.map(function(q){
+    var o=q.opts.find(function(x){return x.l===S.answers[q.id];});
+    return '<div class="summary-row"><span class="summary-key">'+q.title+'</span><span class="summary-val">'+(o?o.m:"—")+'</span></div>';
+  }).join("");
+  var inf=S.info;
+  document.getElementById("r-info").innerHTML=
+    srow("โรค",inf.disease||"—")+srow("เลขบัตร",inf.id)+
+    srow("บ้าน",inf.village||"—")+srow("ผู้ประเมิน",inf.assessor);
+  show("screen-result");
+  sendSheet(p,lv);
+}
+
+function srow(k,v){
+  return '<div class="summary-row"><span class="summary-key">'+k+'</span><span class="summary-val">'+v+'</span></div>';
+}
+
+function buildText(p){
+  var d=new Date(), lv=level(p);
+  var dt=d.toLocaleDateString("th-TH",{day:"numeric",month:"long",year:"numeric"});
+  var lines=["📋 ผลประเมิน PPS — "+dt,
+    "ผู้ป่วย: "+S.info.name,"เลขบัตร: "+S.info.id,
+    "บ้าน: "+(S.info.village||"—"),"โรค: "+(S.info.disease||"—"),
+    "ผู้ประเมิน: "+S.info.assessor,"",
+    "คะแนน PPS: "+p+"%","ระดับ: "+lv,""];
+  QUESTIONS.forEach(function(q){
+    var o=q.opts.find(function(x){return x.l===S.answers[q.id];});
+    lines.push("• "+q.title+": "+(o?o.m:"—"));
+  });
+  if(p<=40) lines.push("\n⚠️ ต้องแจ้งเจ้าหน้าที่สาธารณสุขทันที");
+  return lines.join("\n");
+}
+
+function sendSheet(p,lv){
+  var el=document.getElementById("sheet-status");
+  if(!S.sheetUrl){ el.className="sheet-status error"; el.textContent="ไม่ได้เชื่อมต่อ Google Sheet"; return; }
+  el.className="sheet-status sending"; el.textContent="⏳ กำลังบันทึกลง Google Sheet...";
+  fetch(S.sheetUrl,{
+    method:"POST", mode:"no-cors",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      patientName:S.info.name, patientId:S.info.id, village:S.info.village,
+      disease:S.info.disease, assessor:S.info.assessor,
+      q1:S.answers.q1||"", q2:S.answers.q2||"",
+      q3:S.answers.q3||"", q4:S.answers.q4||"",
+      ppsScore:p, notes:"", lineText:buildText(p)
+    })
+  }).then(function(){
+    el.className="sheet-status success"; el.textContent="✓ บันทึกลง Google Sheet แล้ว";
+  }).catch(function(){
+    el.className="sheet-status error"; el.textContent="บันทึกไม่สำเร็จ — ตรวจสอบ URL และ Internet";
+  });
+}
+
+function shareToLine(){
+  window.open("https://line.me/R/msg/text/?"+encodeURIComponent(buildText(S.pps)),"_blank");
+}
+function copyResult(){
+  navigator.clipboard&&navigator.clipboard.writeText(buildText(S.pps)).then(function(){
+    var b=document.getElementById("btn-copy");
+    b.textContent="คัดลอกแล้ว ✓";
+    setTimeout(function(){b.textContent="คัดลอกผล";},2000);
+  });
+}
+function resetAll(){
+  S.currentQ=0;S.answers={};S.pps=0;
+  ["f-name","f-id","f-village","f-disease","f-assessor"].forEach(function(id){
+    document.getElementById(id).value="";
+  });
+  show("screen-info");
+}
+</script>
+</body>
+</html>
